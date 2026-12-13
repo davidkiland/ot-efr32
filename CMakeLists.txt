@@ -58,7 +58,7 @@ message(STATUS "Package Version: ${OT_PACKAGE_VERSION}")
 # ==============================================================================
 if(VENDOR_EXTENSION)
     message(STATUS "Using vendor libraries from ${VENDOR_EXTENSION}")
-    add_subdirectory(${VENDOR_EXTENSION})
+    add_subdirectory(${VENDOR_EXTENSION} ${PROJECT_BINARY_DIR}/vendor_extension)
 endif()
 
 # ==============================================================================

@@ -41,6 +41,9 @@ script_dir="$(realpath "$(dirname "${script_path}")")"
 repo_dir="$(dirname "${script_dir}")"
 sdk_dir="${repo_dir}/third_party/silabs/simplicity_sdk"
 
+# shellcheck source=script/efr32-definitions
+source "${repo_dir}/script/efr32-definitions"
+
 # shellcheck source=script/slc_cli
 source "${repo_dir}/script/slc_cli"
 
@@ -222,6 +225,11 @@ generate()
         sdk_flag="--sdk=${sdk_dir?}"
     fi
 
+    # Custom boards (boards/<board>/<board>.slcc) are components of an SDK extension,
+    # so slc must be told which extension to look them up in
+    local board_component
+    board_component=$(efr32_get_custom_board_component "${board}")
+
     local yaml_export_templates="${repo_dir}/third_party/silabs/slc/exporter_templates/yaml"
     set +x
     echo
@@ -246,7 +254,7 @@ generate()
         --no-copy \
         --export-templates="${yaml_export_templates}" \
         --export-destination="${generation_dir}" \
-        --with "${board?}"
+        --with "${board_component}"
 
     # TODO: Remove this when slc supports generic jinja template generation
     local slc_vars_file="${generation_dir}/slc_vars.yaml"

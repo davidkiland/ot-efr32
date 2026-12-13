@@ -82,7 +82,7 @@ init_silabs_sdk()
     echo "========================================================================================================="
     set -x
     # Skip LFS files for now. They will be pulled in init_silabs_sdk_lfs()
-    GIT_LFS_SKIP_SMUDGE=true git submodule update --init "${sdk_dir}"
+    GIT_LFS_SKIP_SMUDGE=true git -C "${repo_dir}" submodule update --init "${sdk_dir}"
 
     set +x
     echo "========================================================================================================="
@@ -299,8 +299,7 @@ main()
         echo " - Board: ${board}"
     else
         # Parse board
-        lowercase_args=$(echo "$@" | tr '[:upper:]' '[:lower:]')
-        board=$([[ ${lowercase_args} =~ (brd[0-9]{4}[a-z]{1}) ]] && echo "${BASH_REMATCH[1]}")
+        board=$(efr32_parse_board "$@")
         shift
     fi
 
@@ -336,7 +335,7 @@ main()
     fi
 
     options+=("$@")
-    export OT_CMAKE_BUILD_DIR="$repo_dir/build/${board}"
+    export OT_CMAKE_BUILD_DIR="${OT_CMAKE_BUILD_DIR:-$repo_dir/build/${board}}"
     slc_generated_projects_dir="${OT_CMAKE_BUILD_DIR}"/slc
 
     # Generate the platform libs and related libs

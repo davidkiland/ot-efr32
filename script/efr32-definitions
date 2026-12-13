@@ -70,6 +70,44 @@ readonly sisdk_dir
 sdk_dir="${sisdk_dir}"
 
 # ==============================================================================
+efr32_find_custom_board_slcc()
+{
+    local -r \
+        doc="Finds the .slcc of a custom board in boards/ of this repo or of \${VENDOR_EXTENSION}"
+    #
+    # Arg $1 -- board name
+    local board=${1:?}
+    local dir
+    for dir in "${VENDOR_EXTENSION-}" "${repo_dir}"; do
+        if [ -n "${dir}" ] && [ -f "${dir}/boards/${board}/${board}.slcc" ]; then
+            echo "${dir}/boards/${board}/${board}.slcc"
+            return 0
+        fi
+    done
+}
+
+efr32_get_custom_board_component()
+{
+    local -r \
+        doc="Prints the slc component reference for a board: <extension_id>.<board> for custom boards, else <board>"
+    #
+    # Arg $1 -- board name
+    local board=${1:?}
+    local board_slcc
+    board_slcc=$(efr32_find_custom_board_slcc "${board}")
+    if [ -z "${board_slcc}" ]; then
+        echo "${board}"
+        return 0
+    fi
+
+    # boards/<board>/<board>.slcc -> extension root, which holds the .slce file
+    local extension_dir slce_file extension_id
+    extension_dir=$(dirname "$(dirname "$(dirname "${board_slcc}")")")
+    slce_file=$(find "${extension_dir}" -maxdepth 1 -name '*.slce' | head -n 1)
+    extension_id=$(grep -m 1 '^id:' "${slce_file}" | sed 's/^id:[[:space:]]*//')
+    echo "${extension_id}.${board}"
+}
+
 efr32_get_board_slcc()
 {
     local -r \
@@ -88,6 +126,14 @@ efr32_get_board_slcc()
 
     # Find component file for latest revision of board
     local board_slcc
+    # Custom boards (boards/<board>/<board>.slcc in this repo or a vendor extension) take precedence
+    local custom_board_slcc
+    custom_board_slcc=$(efr32_find_custom_board_slcc "${board}")
+    if [ -n "${custom_board_slcc}" ]; then
+        echo "${custom_board_slcc}"
+        return 0
+    fi
+
     board_slcc=$(
         find "${sdk_dir}"/hardware/board/component -type f \( -name "${board}*" ! -name '*_support.slcc' \) \
             | sort --version-sort \
@@ -166,6 +212,27 @@ efr32_check_platform()
         return 2
     fi
     return 0
+}
+
+efr32_parse_board()
+{
+    local -r \
+        doc="Parses a board name from args: a Silicon Labs brdXXXXx board or a custom board in boards/ of this repo or \${VENDOR_EXTENSION}"
+    local lowercase_args
+    lowercase_args=$(echo "$@" | tr '[:upper:]' '[:lower:]')
+
+    if [[ ${lowercase_args} =~ (brd[0-9]{4}[a-z]{1}) ]]; then
+        echo "${BASH_REMATCH[1]}"
+        return 0
+    fi
+
+    local arg
+    for arg in "$@"; do
+        if [ -n "$(efr32_find_custom_board_slcc "${arg}")" ]; then
+            echo "${arg}"
+            return 0
+        fi
+    done
 }
 
 efr32_get_jlink_device()

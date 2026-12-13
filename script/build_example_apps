@@ -216,8 +216,7 @@ main()
     done
 
     # Parse board
-    lowercase_args=$(echo "$@" | tr '[:upper:]' '[:lower:]')
-    board=$([[ ${lowercase_args} =~ (brd[0-9]{4}[a-z]{1}) ]] && echo "${BASH_REMATCH[1]}")
+    board=$(efr32_parse_board "$@")
 
     # Find component file for latest revision of board
     local board_slcc
